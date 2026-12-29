@@ -52,6 +52,8 @@ def insufficient_permission_handler(request, exc):
     return JSONResponse(status_code=403, content={"detail": str(exc)})
 
 
+LOGIN_URL = "/auth/login"  # this file mounts the auth router on its own small app
+POSTING = {"rank": "Inspector", "district": "Bengaluru Central"}
 client = TestClient(app)
 
 
@@ -227,7 +229,7 @@ def seed_test_user(db_session: Session, username: str, password_raw: str, is_act
 def test_login_success(db_session):
     seed_test_user(db_session, "inspector_asha", "Sentinel123!")
     
-    response = client.post("/auth/login", json={
+    response = client.post(LOGIN_URL, json={**POSTING, 
         "username": "inspector_asha",
         "password": "Sentinel123!"
     })
@@ -251,7 +253,7 @@ def test_login_success(db_session):
 def test_login_invalid_username(db_session):
     seed_test_user(db_session, "inspector_asha", "Sentinel123!")
     
-    response = client.post("/auth/login", json={
+    response = client.post(LOGIN_URL, json={**POSTING, 
         "username": "non_existent_username",
         "password": "Sentinel123!"
     })
@@ -263,7 +265,7 @@ def test_login_invalid_username(db_session):
 def test_login_invalid_password(db_session):
     seed_test_user(db_session, "inspector_asha", "Sentinel123!")
     
-    response = client.post("/auth/login", json={
+    response = client.post(LOGIN_URL, json={**POSTING, 
         "username": "inspector_asha",
         "password": "WrongPassword!"
     })
@@ -275,7 +277,7 @@ def test_login_invalid_password(db_session):
 def test_login_inactive_user(db_session):
     seed_test_user(db_session, "inspector_asha", "Sentinel123!", is_active=False)
     
-    response = client.post("/auth/login", json={
+    response = client.post(LOGIN_URL, json={**POSTING, 
         "username": "inspector_asha",
         "password": "Sentinel123!"
     })
@@ -292,7 +294,7 @@ def test_get_current_user_dependency(db_session):
     seed_test_user(db_session, "inspector_asha", "Sentinel123!")
     
     # 1. Login to get token
-    login_response = client.post("/auth/login", json={
+    login_response = client.post(LOGIN_URL, json={**POSTING, 
         "username": "inspector_asha",
         "password": "Sentinel123!"
     })
@@ -313,3 +315,10 @@ def test_get_current_user_dependency(db_session):
     bad_headers = {"Authorization": "Bearer badtoken"}
     response = client.get("/test-protected-route", headers=bad_headers)
     assert response.status_code == 401
+
+
+def test_login_checks_rank_and_district(db_session):
+    seed_test_user(db_session, "inspector_asha", "SecurePassword123!")
+    for wrong in ({"rank": "Constable"}, {"district": "Elsewhere"}):
+        response = client.post(LOGIN_URL, json={**POSTING, "username": "inspector_asha", "password": "SecurePassword123!", **wrong})
+        assert response.status_code == 401

@@ -47,7 +47,8 @@ def override_db(db_session):
 
 
 @pytest.fixture(autouse=True)
-def mock_ai_services(monkeypatch):
+def mock_ai_services(monkeypatch, tmp_path):
+    monkeypatch.setattr("backend.ai.service.OCR_ROOTS", [tmp_path])
     # Mock ask method
     monkeypatch.setattr(gemini_service, "ask", lambda prompt: "Mocked Gemini Response")
     
@@ -75,7 +76,7 @@ def test_ai_ocr_tesseract_success(tmp_path):
         is_active=True
     )
 
-    response = client.post("/ai/ocr", json={"image_path": str(dummy_img)})
+    response = client.post("/api/v1/ai/ocr", json={"image_path": str(dummy_img)})
     assert response.status_code == 200
     assert response.json()["extracted_text"] == "Mocked Tesseract Text"
 
@@ -97,7 +98,7 @@ def test_ai_ocr_gemini_fallback(tmp_path, monkeypatch):
         raise FileNotFoundError("tesseract.exe not found")
     monkeypatch.setattr(ocr_service, "extract_text", fail_tesseract)
 
-    response = client.post("/ai/ocr", json={"image_path": str(dummy_img)})
+    response = client.post("/api/v1/ai/ocr", json={"image_path": str(dummy_img)})
     assert response.status_code == 200
     assert response.json()["extracted_text"] == "Mocked Multimodal OCR Text"
 
@@ -111,7 +112,7 @@ def test_ai_assistant(db_session):
         is_active=True
     )
 
-    response = client.post("/ai/assistant", json={"question": "Summarize my cases"})
+    response = client.post("/api/v1/ai/assistant", json={"question": "Summarize my cases"})
     assert response.status_code == 200
     assert response.json()["response"] == "Mocked Gemini Response"
 
@@ -126,7 +127,7 @@ def test_ai_report(db_session):
         is_active=True
     )
 
-    response = client.post("/ai/report", json={"fir_id": fir_id})
+    response = client.post("/api/v1/ai/report", json={"fir_id": fir_id})
     assert response.status_code == 200
     assert "report" in response.json()
     assert response.json()["report"] == "Mocked Gemini Response"

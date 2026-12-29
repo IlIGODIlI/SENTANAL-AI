@@ -54,6 +54,16 @@ export async function parseImageOCR(body: ParseImageOCRRequest): Promise<ParseIm
   return response.data;
 }
 
+/** Reads the text of an uploaded image, PDF or text file. */
+export async function uploadForOCR(file: File): Promise<{ file_name: string; extracted_text: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await apiClient.post(`${ENDPOINTS.AI.OCR}/upload`, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+}
+
 export async function askAIAssistant(body: AskAIAssistantRequest): Promise<AskAIAssistantResponse> {
   const response = await apiClient.post<AskAIAssistantResponse>(
     ENDPOINTS.AI.ASSISTANT,

@@ -55,7 +55,7 @@ def test_core_firs_as_system_admin(db_session):
         is_active=True
     )
 
-    response = client.get("/core/firs")
+    response = client.get("/api/v1/core/firs")
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
@@ -74,7 +74,7 @@ def test_core_firs_as_sho_authorized(db_session):
         is_active=True
     )
 
-    response = client.get("/core/firs")
+    response = client.get("/api/v1/core/firs")
     assert response.status_code == 200
     assert len(response.json()) == 1
 
@@ -91,7 +91,7 @@ def test_core_firs_as_sho_unauthorized(db_session):
         is_active=True
     )
 
-    response = client.get("/core/firs")
+    response = client.get("/api/v1/core/firs")
     assert response.status_code == 200
     assert len(response.json()) == 0
 
@@ -109,7 +109,7 @@ def test_core_fir_details_unauthorized(db_session):
         is_active=True
     )
 
-    response = client.get(f"/core/firs/{fir_id}")
+    response = client.get(f"/api/v1/core/firs/{fir_id}")
     assert response.status_code == 403
     assert "geographical scoping" in response.json()["detail"]
 
@@ -123,7 +123,7 @@ def test_core_crimes_filtering(db_session):
         is_active=True
     )
 
-    response = client.get("/core/crimes")
+    response = client.get("/api/v1/core/crimes")
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
@@ -142,11 +142,11 @@ def test_core_districts(db_session):
         is_active=True
     )
 
-    response = client.get("/core/districts")
+    response = client.get("/api/v1/core/districts")
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["district_name"] == "Central"
 
     # Request diff district
-    response = client.get("/core/districts/diff-district-uuid")
+    response = client.get("/api/v1/core/districts/diff-district-uuid")
     assert response.status_code == 403

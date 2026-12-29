@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+import os
+
+# Set before anything imports the app. No test may reach a real service.
+os.environ["SECRET_KEY"] = "sentinel-ai-integration-test-key-32-chars-long"
+os.environ["GEMINI_API_KEY"] = "mock-gemini-key-for-testing"
+os.environ["GEMINI_API_KEY_2"] = os.environ["GEMINI_API_KEY_3"] = ""
+
 from pathlib import Path
 
 import pytest

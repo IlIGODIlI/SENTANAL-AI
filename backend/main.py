@@ -1,6 +1,10 @@
-from fastapi import FastAPI, APIRouter
+import os
+
+from fastapi import FastAPI, APIRouter, Depends
 from fastapi.responses import JSONResponse
 
+from backend.auth.dependencies import get_current_active_user
+from backend.auth.models import CurrentUser
 from backend.auth.router import auth_router
 from backend.auth.exceptions import (
     InvalidTokenError,
@@ -19,8 +23,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    # Logins use a header, not cookies, so credentials stay off
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "*").split(",")],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -58,9 +62,9 @@ app.include_router(crime_pattern_router)
 
 
 @app.post("/api/translate", tags=["ai"])
-def translate(request: TranslateRequest):
-    """Public translation endpoint used by the multilingual UI."""
-    return translate_text(request)
+def translate(request: TranslateRequest, current_user: CurrentUser = Depends(get_current_active_user)):
+    """Older address of /api/v1/ai/translate."""
+    return translate_text(request, current_user)
 
 
 @app.get("/")

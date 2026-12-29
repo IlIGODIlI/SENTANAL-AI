@@ -15,11 +15,12 @@ class GeminiService:
                 except Exception as e:
                     print(f"Failed to init client with a key: {e}")
         
-        # We need at least one client if no valid keys are provided (will crash on usage)
-        if not self.clients:
-            self.clients.append(genai.Client(api_key=settings.GEMINI_API_KEY))
+        self.client = self.clients[0] if self.clients else None
+        self.model = model_manager.get_models()[0]
 
     def ask(self, prompt: str) -> str:
+        if not self.clients:
+            raise RuntimeError("GEMINI_API_KEY is not set")
         last_error = None
 
         for model in model_manager.get_models():
@@ -42,7 +43,7 @@ class GeminiService:
                     # If this client fails, loop to the next client.
                     continue
 
-        raise Exception(f"All models failed.\nLast error: {last_error}")
+        raise RuntimeError(f"All models failed. Last error: {last_error}") from last_error
 
 
 gemini_service = GeminiService()

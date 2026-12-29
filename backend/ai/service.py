@@ -1,12 +1,21 @@
-import os
+import tempfile
+from pathlib import Path
+
+from rapidfuzz import fuzz, utils
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from PIL import Image
 
-from database.models import FIR, Crime, Officer, Suspect, Evidence
+from database.models import FIR
 from backend.auth.models import CurrentUser
 from app.services.ocr_service import ocr_service
 from app.services.gemini_service import gemini_service
+from backend.crime_pattern.ocr.extractor import DocumentTextExtractor
+from utils.logger import logger
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+OCR_ROOTS = [PROJECT_ROOT / "datasets", PROJECT_ROOT / "data"]
+document_text_extractor = DocumentTextExtractor()
 
 
 class AIService:
@@ -14,36 +23,51 @@ class AIService:
 
     def perform_ocr(self, file_path: str) -> str:
         """Extract text from an image. Fallback to Gemini OCR if Tesseract is not installed."""
-        if not os.path.exists(file_path):
-            raise HTTPException(status_code=404, detail=f"Image file not found at path: {file_path}")
+        path = Path(file_path)
+        path = (path if path.is_absolute() else PROJECT_ROOT / path).resolve()
+        # The path comes from the client. Without this check it could read any file on the server.
+        if not any(path.is_relative_to(root) for root in OCR_ROOTS) or not path.is_file():
+            raise HTTPException(status_code=404, detail="Image not found.")
+        return self._read_image(str(path))
 
+    def perform_ocr_on_upload(self, filename: str, content: bytes) -> str:
+        """Extract text from an uploaded image, PDF or text file."""
+        suffix = Path(filename).suffix.lower()
+        if suffix in {".pdf", ".txt"}:
+            return document_text_extractor.extract(filename, content)
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / f"upload{suffix}"
+            image.write_bytes(content)
+            return self._read_image(str(image))
+
+    def _read_image(self, file_path: str) -> str:
         try:
             # 1. Attempt pytesseract extraction
-            return ocr_service.extract_text(file_path)
+            text = ocr_service.extract_text(file_path)
+            if not text.strip():
+                raise ValueError("Tesseract is not installed or found no text")
+            return text
         except Exception as pytess_error:
             # 2. Multimodal LLM Fallback (Gemini API)
             try:
-                img = Image.open(file_path)
                 prompt = (
                     "Perform OCR on this image. Extract and return all the text content found "
                     "in the image. Return only the extracted text without any extra headers, "
                     "notes, or commentary."
                 )
-                response = gemini_service.client.models.generate_content(
-                    model=gemini_service.model,
-                    contents=[img, prompt]
-                )
+                with Image.open(file_path) as img:
+                    response = gemini_service.client.models.generate_content(
+                        model=gemini_service.model,
+                        contents=[img, prompt]
+                    )
                 if response and response.text:
                     return response.text.strip()
                 raise ValueError("Empty response received from Gemini model.")
             except Exception as gemini_error:
+                logger.warning("OCR failed. Tesseract: {}. Gemini: {}", pytess_error, gemini_error)
                 raise HTTPException(
-                    status_code=500,
-                    detail=(
-                        f"OCR failed. Local Tesseract OCR failed with: {str(pytess_error)}. "
-                        f"Multimodal Gemini Fallback failed with: {str(gemini_error)}"
-                    )
-                )
+                    status_code=503, detail="The text could not be read. Please type it in or try again."
+                ) from gemini_error
 
     def ask_assistant(self, db: Session, user: CurrentUser, question: str) -> str:
         """Consult Sentinel AI assistant, loaded with database case contexts."""
@@ -78,7 +102,8 @@ User Question: {question}
         try:
             return gemini_service.ask(system_prompt)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"AI Assistant query failed: {str(e)}")
+            logger.warning("AI Assistant query failed: {}", e)
+            raise HTTPException(status_code=503, detail="The AI service is unavailable. Please try again.") from e
 
     def generate_report(self, db: Session, user: CurrentUser, fir_id: str) -> str:
         """Retrieve case segment and prompt Gemini to generate a professional Investigative Brief."""
@@ -153,14 +178,14 @@ Source Database Records:
         try:
             return gemini_service.ask(prompt)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"AI Report generation failed: {str(e)}")
+            logger.warning("AI Report generation failed: {}", e)
+            raise HTTPException(status_code=503, detail="The AI service is unavailable. Please try again.") from e
 
     def analyze_digital_evidence(self, db: Session, user: CurrentUser, evidence_id: str) -> str:
-        """Mock implementation of Digital Intelligence Analyzer."""
-        evidence = db.query(Evidence).filter(Evidence.evidence_id == evidence_id).first()
-        if not evidence:
-            raise HTTPException(status_code=404, detail="Evidence not found.")
-        
+        """Ask the model for a report on one piece of evidence the user may view."""
+        from backend.core.service import core_service
+        evidence = core_service.get_evidence_by_id(db, user, evidence_id)
+
         prompt = (
             f"Analyze the following digital evidence metadata and provide a structured intelligence report "
             f"highlighting potential links, anomalous activities, and geospatial correlations.\n"
@@ -168,40 +193,39 @@ Source Database Records:
         )
         try:
             return gemini_service.ask(prompt)
-        except Exception:
-            return "Digital analysis complete. No anomalous activity detected in fallback mode."
+        except Exception as e:
+            # "Nothing found" would be a false statement about evidence that was never analyzed
+            logger.warning("Digital evidence analysis failed: {}", e)
+            raise HTTPException(status_code=503, detail="The analysis could not be run. Please try again.") from e
 
     def voice_search(self, db: Session, user: CurrentUser, audio_base64: str) -> dict:
-        """Mock implementation of Voice Search."""
-        # In a real scenario, we'd transcribe the base64 audio. We'll mock the transcription here.
-        mock_transcription = "Show me recent theft cases"
-        from backend.analytics.service import analytics_service
-        # Call the existing search with the transcribed text
-        search_results = analytics_service.perform_search(db, user, "theft")
-        return {
-            "transcription": mock_transcription,
-            "results": search_results
-        }
+        """Not built yet. The web app transcribes speech in the browser and uses /analytics/search."""
+        raise HTTPException(status_code=501, detail="Server-side voice transcription is not available.")
 
     def pattern_similarity(self, db: Session, user: CurrentUser, fir_id: str) -> list:
-        """Mock implementation of AI Crime Pattern Similarity."""
+        """Rank other cases in the same district by how similar their written details are.
+
+        This compares wording only. It is a lead to check, not evidence of a link.
+        """
         from backend.core.service import core_service
         target_fir = core_service.get_fir_by_id(db, user, fir_id)
-        
-        # We find other crimes in the same district and mock a similarity score.
-        crimes = db.query(Crime).join(FIR).filter(
-            FIR.district_id == target_fir.district_id, 
-            FIR.fir_id != fir_id
-        ).limit(5).all()
 
-        similar_cases = []
-        for c in crimes:
-            similar_cases.append({
-                "fir_number": c.fir.fir_number,
-                "similarity_score": 0.85, # mock score
-                "reason": "Similar modus operandi and timeframe."
-            })
-        return similar_cases
+        def text_of(fir: FIR) -> str:
+            parts = [fir.complaint_details or ""]
+            for crime in fir.crimes:
+                parts += [crime.modus_operandi or "", crime.crime_description or ""]
+            return " ".join(parts).strip()
+
+        target = text_of(target_fir)
+        if not target:
+            return []
+        others = db.query(FIR).filter(FIR.district_id == target_fir.district_id, FIR.fir_id != fir_id).all()
+        scored = [(fuzz.token_set_ratio(target, text_of(fir), processor=utils.default_process) / 100, fir) for fir in others]
+        scored.sort(key=lambda item: item[0], reverse=True)
+        return [
+            {"fir_number": fir.fir_number, "similarity_score": round(score, 2), "reason": "Similar case description."}
+            for score, fir in scored[:5] if score >= 0.4
+        ]
 
 
 ai_service = AIService()

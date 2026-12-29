@@ -1,5 +1,5 @@
 # ============================================================
-# Sentinel AI ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Data & Intelligence Module
+# Sentinel AI - Data & Intelligence Module
 # Production Dependencies (compatible with Python 3.13)
 # ============================================================
 

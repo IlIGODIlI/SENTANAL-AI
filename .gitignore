@@ -32,6 +32,10 @@ ENV/
 # ===========================
 datasets/
 
+# Local leftovers
+*.db
+reflog.txt
+
 # ===========================
 # IDE
 # ===========================
@@ -78,3 +82,9 @@ htmlcov/
 # ===========================
 metadata/quality_reports/*.json
 metadata/column_statistics/*.json
+
+# Leftovers
+temp_repo.py
+tation_id*
+dg
+reports/test_*/

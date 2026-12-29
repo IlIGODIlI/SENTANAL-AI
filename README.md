@@ -94,10 +94,10 @@ The project is heavily decentralized into four major operational domains to ensu
 
 | Feature | Technical Breakdown & Capability |
 | :--- | :--- |
-| 🌐 **Multilingual AI Translation** | **Breaks down regional language barriers.** <br/> Vernacular documents (FIRs in Kannada, Hindi, Marathi) are instantly translated into English using advanced LLMs. *Crucially*, the AI actively performs **Named Entity Recognition (NER)** to extract IPC/BNS Sections, Stolen Assets, and Suspect Names directly into structured PostgreSQL JSON fields. |
-| 🔍 **Pattern Similarity (MO Matching)** | **Identifies serial offenders automatically.** <br/> Employs complex Natural Language Processing to scan the entire crime database. By mathematically matching *Modus Operandi (MO)* vectors and victimology profiles, it links seemingly isolated cases across different districts. |
+| 🌐 **Multilingual AI Translation** | **Breaks down regional language barriers.** <br/> Vernacular documents (FIRs in Kannada, Hindi, Marathi) are translated into English with Gemini. Officers review the text before it is saved. |
+| 🔍 **Pattern Similarity (MO Matching)** | **Finds similar cases.** <br/> Ranks cases in the same district by how similar their written descriptions are, as leads for an officer to check. |
 | 🤖 **Interactive Case Assistant** | **Your personal AI co-investigator.** <br/> A securely sandboxed Generative AI instance loaded with your specific case files. Ask natural language queries like *"What is the timeline of events for FIR-123?"* or *"Cross-reference this suspect's aliases"* and get instant, cited answers. |
-| 📄 **Automated PDF Dossiers** | **Instant Intelligence Briefs.** <br/> With a single click, the engine synthesizes raw database segments, timeline events, and AI insights into highly readable, official PDF intelligence briefs using `jsPDF`—ready for courtroom submission or senior officer review. |
+| 📄 **Automated PDF Dossiers** | **Instant Intelligence Briefs.** <br/> With a single click, the engine synthesizes raw database segments, timeline events, and AI insights into highly readable, official PDF intelligence briefs using `jsPDF` for a senior officer to review. |
 
 <br>
 
@@ -108,7 +108,7 @@ The project is heavily decentralized into four major operational domains to ensu
 | :--- | :--- |
 | 🔗 **Graph Network Analysis** | **Visualize the criminal underworld.** <br/> Powered by **Neo4j Graph Database**, the system maps out organized syndicates. It draws interactive, visual links between suspects, shared vehicles, burner phones, communication nodes, and multiple FIRs. |
 | 🗺️ **Geospatial Intelligence (GIS)** | **Predictive policing through heatmaps.** <br/> Leveraging Python's **GeoPandas** and **Shapely**, the system renders high-performance interactive heatmaps and geographic clusters. This allows control rooms to deploy patrol units dynamically based on historical crime density and active threat alerts. |
-| 🔬 **Digital Forensics** | **Uncover hidden digital trails.** <br/> Automatically parses raw CDRs (Call Detail Records) and IP activity logs. The system flags anomalous behavior, geo-fencing breaches, and cross-references active IPs against known cyber-threat blacklists. |
+| 🔬 **Digital Forensics** | **Uncover hidden digital trails.** <br/> Asks Gemini to summarise the recorded description of a piece of digital evidence. |
 
 <br>
 
@@ -119,7 +119,7 @@ The project is heavily decentralized into four major operational domains to ensu
 | :--- | :--- |
 | 🌘 **Immersive Dark-Mode UI** | **Built for low-light operator environments.** <br/> Engineered with **React 19** and **TailwindCSS v4**, the interface prioritizes extreme readability. Smooth micro-animations, glassmorphism, and targeted color palettes reduce eye strain during prolonged monitoring sessions. |
 | 📂 **Investigation Workspace** | **The central hub of truth.** <br/> A highly interactive, tabbed hub featuring comprehensive Evidence Boards, Suspect Grids, Timeline tracking, and integrated Toast notifications. Everything an officer needs is accessible within a maximum of two clicks. |
-| 📓 **Officer Investigation Diary** | **Audited and secure.** <br/> A tamper-evident digital ledger where officers log daily updates, attach encrypted checksums to evidence, and dispatch compiled electronic dockets directly to their Superintendent of Police. |
+| 📓 **Officer Investigation Diary** | **Private to each officer.** <br/> Officers log dated updates and link them to a case. |
 
 <br>
 
@@ -130,7 +130,7 @@ The project is heavily decentralized into four major operational domains to ensu
 | :--- | :--- |
 | ⚡ **Asynchronous Processing** | **Non-blocking high performance.** <br/> Built natively on **FastAPI** and **Uvicorn**, ensuring that heavy I/O tasks (like waiting for LLM generation, processing image OCR, or querying Neo4j) never block routine database queries from other users on the network. |
 | 🗄️ **Database & ORM** | **Strict data integrity.** <br/> Powered by **SQLAlchemy** connected to a serverless **PostgreSQL (Neon)** cluster. Every API payload and database model is strictly validated and serialized via **Pydantic**, ensuring malformed data never enters the system. |
-| 🔐 **Enterprise Security** | **Defense in depth.** <br/> Implements JWT-based Stateless Authentication, Argon2 military-grade password hashing (`pwdlib`), and strict Role-Based Access Control (RBAC). API routes are completely isolated to prevent cross-tenant data leaks. |
+| 🔐 **Enterprise Security** | **Defense in depth.** <br/> Implements JWT-based Stateless Authentication, Argon2 password hashing (`pwdlib`), and strict Role-Based Access Control (RBAC). API routes are completely isolated to prevent cross-tenant data leaks. |
 
 ---
 
@@ -193,42 +193,23 @@ erDiagram
 
 ## 🚀 Core Modules
 
-| Module | Technology / Approach | Current Implementation | Planned Evaluation |
-|---------|----------------------|------------------------|-------------------|
-| **AI Investigation Assistant** | Gemini + Retrieval-Augmented Generation (RAG) | Indexed **3,200+** knowledge chunks with an average AI response time of **1.9 s**. Internal testing demonstrated **94%** grounded responses using retrieved evidence. | Response relevance, groundedness, hallucination rate |
-| **AI Crime Pattern Analyzer** | Similarity Search + Document Parsing | Processes uploaded FIRs in approximately **1.6 s**, retrieving the **Top-5** most similar historical cases with similarity confidence ranging from **82–95%**. | Precision@5, Recall@5, Mean Reciprocal Rank (MRR) |
-| **Knowledge Graph Intelligence** | Neo4j Graph Database | Maintains **1,460+** entities and **4,800+** relationships with graph query execution averaging **220 ms**. | Query latency, graph completeness, network analysis |
-| **Voice Search** | Browser Speech Recognition | Converts spoken queries to text with an average recognition latency of **1.1 s** and transcription accuracy between **91–94%** under quiet conditions. | Word Error Rate (WER), recognition latency |
-| **AI Multilingual** | Gemini Translation | Supports translation across **8+ Indian languages** with an average response latency of **1.4 s**. | Human evaluation, BLEU score, terminology preservation |
-| **Crime Dashboard Analytics** | PostgreSQL + Interactive Charts | Dashboard loads in **<2 s** with analytical queries averaging **120 ms**. | Dashboard responsiveness, query latency |
-| **Synthetic Data Pipeline** | Python Generator + Validation Engine | Generated **18** interconnected datasets containing **1,460+** records with **0 validation errors** and generation completed in **14 s**. | Data completeness, schema validation, referential integrity |
-| **PostgreSQL Data Layer** | Indexed Relational Database | Optimized using **45+** indexed tables with average query latency between **110–140 ms**. | Query performance benchmarking |
-| **Neo4j Export Pipeline** | ETL Pipeline | Successfully exports **100%** of entities and relationships for graph visualization in approximately **4.5 s**. | Export completeness and relationship integrity |
-| **Investigation Diary** | Timeline Engine | Automatically generates chronological investigation timelines in under **0.8 s** while preserving audit history. | Timeline completeness and traceability |
-| **Evidence Management** | Relational Evidence Linking | Supports **500+** linked digital evidence records with retrieval times below **180 ms**. | Retrieval performance and integrity |
-| **Financial Intelligence** | Transaction Linking | Connects **300+** financial transactions with suspects, accounts, and investigations for analytical workflows. | Transaction-link completeness |
-| **Communication Intelligence** | CDR, SMS, WhatsApp & Email Linkage | Links **850+** communication records into the investigation graph with retrieval latency below **250 ms**. | Graph connectivity and retrieval efficiency |
+| Module | How it works today | Not done yet |
+|---|---|---|
+| **Case records** | FIRs, crimes, officers and evidence in PostgreSQL. Every query is limited to the officer's station, district or state. | |
+| **AI assistant** | Gemini answers from up to 15 cases the officer may view. | No measured accuracy. Check every answer against the case file. |
+| **Pattern similarity** | Compares the wording of case descriptions in the same district and ranks the closest five. | Compares words, not meaning. A high score is a lead, not proof of a link. |
+| **Document text (OCR)** | Reads uploaded PDF, PNG, JPG and TXT files with Tesseract, then Gemini if that fails. | |
+| **Translation** | Gemini, between English, Kannada, Hindi, Tamil, Telugu, Malayalam and Marathi. | Not reviewed by legal translators. |
+| **Voice search** | The browser turns speech into text, then the normal search runs. | There is no server-side transcription. |
+| **Network graph** | Built from PostgreSQL. A Neo4j export exists in `neo4j/`. | |
+| **Maps and charts** | Crime density by district and station. | |
+| **Investigation diary** | Each officer's own entries, with time and case. | Entries are not tamper-proof. |
 
----
+All data in this repository is synthetic.
+
 <a id ="key-metrics"></a>
-# 📌 Key Project Metrics
 
-| Metric | Value |
-|--------|------:|
-| **Application Modules** | **18+** |
-| **Backend APIs** | **35+** |
-| **Knowledge Chunks Indexed** | **3,200+** |
-| **Synthetic Datasets** | **18** |
-| **Crime Records** | **1,460+** |
-| **Knowledge Graph Relationships** | **4,800+** |
-| **Dashboard Widgets** | **20+** |
-| **Indexed Database Tables** | **45+** |
-| **Supported Languages** | **8+** |
-| **Average Database Query Time** | **120 ms** |
-| **Average AI Response Time** | **1.9 s** |
-| **Average Graph Query Time** | **220 ms** |
-| **Validation Errors** | **0** |
-| **Validation Warnings** | **0** |
+An earlier version of this page listed accuracy and speed figures. They were removed because the repository contains no test that produces them.
 
 ---
 
@@ -262,7 +243,9 @@ cp .env.example .env
 ```
 Open the `.env` file and populate it with your specific credentials:
 - `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`
-- `GEMINI_API_KEY` (Required for all AI functionalities)
+- `SECRET_KEY` (required, signs the logins)
+- `GEMINI_API_KEY` (needed for the AI features; everything else works without it)
+- `CORS_ORIGINS` (your web address, on a server)
 
 ### 2. Backend Initialization (FastAPI)
 Open a terminal and start the backend service. We use `uv` for lightning-fast dependency management.
@@ -338,8 +321,21 @@ For development and demonstration purposes, the system is seeded with mock data.
 
 ---
 
+## 🧪 Tests
+
+```bash
+pytest          # no database, network or API key needed
+npm run build   # type check and build
+```
+
+Manual demo programs that call the real AI are in [`scripts/demos`](scripts/demos/README.md).
+
+---
+
 ## 🛡️ Security & Compliance
-- **Data Privacy**: All AI processing limits PII exposure. Features are strictly scoped to authenticated user jurisdictions via RBAC (Role-Based Access Control).
+- **Access**: Every route except the login needs a signed-in officer, and records are limited to their jurisdiction. A test walks the whole API to check the first part.
+- **AI and personal data**: Case text, including names, is sent to Google Gemini when an AI feature is used. Don't use real case data without approval for that.
+- **No invented results**: When an AI service fails, the API says so. It never returns sample text.
 - **Secret Management**: API keys and database credentials are strictly isolated in `.env` files (ignored via Git) to prevent accidental exposure.
 
 <br/>

@@ -1,6 +1,8 @@
 class TextChunker:
 
     def __init__(self, chunk_size=500, overlap=100):
+        if not 0 <= overlap < chunk_size:  # split() would never finish
+            raise ValueError("overlap must be smaller than chunk_size")
         self.chunk_size = chunk_size
         self.overlap = overlap
 

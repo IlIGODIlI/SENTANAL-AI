@@ -214,17 +214,16 @@ class CoreService:
         if not evidence:
             raise HTTPException(status_code=404, detail="Evidence item not found")
 
-        # Verify access bounds using the collecting officer's location
-        collector = evidence.collected_by_officer
-        if collector:
-            if user.role in (Roles.SYSTEM_ADMIN, Roles.STATE_ADMIN):
-                pass
-            elif user.role == Roles.DISTRICT_SUPERINTENDENT:
-                if collector.district_id != user.district_id:
-                    raise InsufficientPermissionError("Access denied to view this evidence details.")
-            elif user.role in (Roles.STATION_HOUSE_OFFICER, Roles.INVESTIGATING_OFFICER):
-                if collector.station_id != user.station_id:
-                    raise InsufficientPermissionError("Access denied to view this evidence details.")
+        # Verify access bounds using the collecting officer's location. Without one, only
+        # administrators may look, which is also how the list above behaves.
+        if user.role not in (Roles.SYSTEM_ADMIN, Roles.STATE_ADMIN):
+            collector = evidence.collected_by_officer
+            if user.role == Roles.DISTRICT_SUPERINTENDENT:
+                allowed = collector and user.district_id and collector.district_id == user.district_id
+            else:
+                allowed = collector and user.station_id and collector.station_id == user.station_id
+            if not allowed:
+                raise InsufficientPermissionError("Access denied to view this evidence details.")
 
         return evidence
 

@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
@@ -7,6 +8,7 @@ from backend.auth.dependencies import get_current_active_user
 from backend.auth.models import CurrentUser
 from backend.ai.service import ai_service
 from backend.ai.translation_service import translation_service
+from backend.crime_pattern.utils.uploads import read_upload
 
 ai_router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -48,6 +50,17 @@ def perform_ocr(
     """Extract text content from an image file path (with LLM fallback)."""
     text = ai_service.perform_ocr(file_path=request.image_path)
     return {"image_path": request.image_path, "extracted_text": text}
+
+
+@ai_router.post("/ocr/upload")
+async def perform_ocr_on_upload(
+    file: UploadFile = File(...),
+    current_user: CurrentUser = Depends(get_current_active_user),
+):
+    """Extract text from an uploaded PDF, PNG, JPG or TXT file."""
+    content = await read_upload(file)
+    text = await run_in_threadpool(ai_service.perform_ocr_on_upload, file.filename, content)
+    return {"file_name": file.filename, "extracted_text": text}
 
 
 @ai_router.post("/assistant")

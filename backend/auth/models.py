@@ -44,6 +44,7 @@ class CurrentUser(BaseModel):
     role: Roles
     district_id: Optional[str] = None
     station_id: Optional[str] = None
+    officer_id: Optional[str] = None
     is_active: bool = True
 
 

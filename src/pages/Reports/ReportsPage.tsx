@@ -9,7 +9,7 @@ import {
   GuidelinesCard
 } from './components'
 import type { UploadedFileItem } from './components/UploadedFilesList'
-import { parseImageOCR } from '../../api/ai.api'
+import { parseImageOCR, uploadForOCR } from '../../api/ai.api'
 
 function ReportsPage() {
   const navigate = useNavigate()
@@ -44,7 +44,7 @@ function ReportsPage() {
     const imageUrl = file ? URL.createObjectURL(file) : undefined
 
     try {
-      const res = await parseImageOCR({ image_path: "datasets/raw/images/sample_fir.jpg" })
+      const res = file ? await uploadForOCR(file) : await parseImageOCR({ image_path: "datasets/raw/images/sample_fir.jpg" })
       
       const newFile: UploadedFileItem = {
         id: `fir-${Date.now()}`,
@@ -94,7 +94,7 @@ function ReportsPage() {
         stopCamera()
         
         try {
-          const res = await parseImageOCR({ image_path: "datasets/raw/images/sample_fir.jpg" })
+          const res = await uploadForOCR(new File([await (await fetch(dataUrl)).blob()], captureFileName, { type: 'image/jpeg' }))
           
           const newFile: UploadedFileItem = {
             id: `capture-${Date.now()}`,
@@ -125,7 +125,7 @@ function ReportsPage() {
     const imageUrl = file ? URL.createObjectURL(file) : undefined
 
     try {
-      const res = await parseImageOCR({ image_path: "datasets/raw/images/sample_fir.jpg" })
+      const res = file ? await uploadForOCR(file) : await parseImageOCR({ image_path: "datasets/raw/images/sample_fir.jpg" })
       
       const newFile: UploadedFileItem = {
         id: `evidence-${Date.now()}`,

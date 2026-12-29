@@ -1,13 +1,15 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
 from backend.auth.dependencies import get_current_active_user
+from backend.auth.exceptions import InsufficientPermissionError
 from backend.auth.models import CurrentUser
+from backend.auth.permissions import can_access_station
 from backend.core.service import core_service, orm_to_dict
 from pydantic import BaseModel
-from database.models import Suspect, Vehicle, Victim, District, PoliceStation, Officer, FIR
+from database.models import District, PoliceStation, Officer, FIR
 from sqlalchemy import func
 
 core_router = APIRouter(prefix="/core", tags=["core"])
@@ -66,26 +68,45 @@ def create_fir(
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_active_user)
 ):
+    # A wrong guess would file the case in someone else's jurisdiction, so unknown names are refused.
     district = db.query(District).filter(District.district_name == payload.district).first()
     if not district:
-        district = db.query(District).first()
-    
-    station = db.query(PoliceStation).filter(PoliceStation.station_name == payload.policeStation).first()
+        raise HTTPException(status_code=422, detail=f"Unknown district: {payload.district}")
+    station = (
+        db.query(PoliceStation)
+        .filter(PoliceStation.station_name == payload.policeStation, PoliceStation.district_id == district.district_id)
+        .first()
+    )
     if not station:
-        station = db.query(PoliceStation).first()
-        
-    officer = db.query(Officer).filter(Officer.full_name == payload.officer).first()
-    if not officer:
-        officer = db.query(Officer).first()
+        raise HTTPException(status_code=422, detail=f"Unknown police station in {payload.district}: {payload.policeStation}")
+    if not can_access_station(current_user, {"id": station.station_id, "district_id": station.district_id}):
+        raise InsufficientPermissionError("You can only register cases for your own jurisdiction.")
+    officer = (
+        db.query(Officer)
+        .filter(Officer.full_name == payload.officer, Officer.district_id == district.district_id)
+        .first()
+    )
+    officer_id = officer.officer_id if officer else current_user.officer_id
+    if not officer_id:
+        raise HTTPException(status_code=422, detail=f"Unknown officer: {payload.officer}")
+    if db.query(FIR).filter(FIR.fir_number == payload.firNumber).first():
+        raise HTTPException(status_code=409, detail=f"{payload.firNumber} is already registered")
+
+    # The FIR table has no columns for these, so keep them in the text instead of losing them.
+    extra = {
+        "Crime type": payload.crimeType, "Date": payload.date, "Time": payload.time, "Location": payload.location,
+        "Accused": payload.accusedName, "Vehicle": payload.vehicleNumber, "Weapon": payload.weaponUsed,
+    }
+    details = "\n".join([payload.description, ""] + [f"{name}: {value}" for name, value in extra.items() if value]).strip()
 
     new_fir = FIR(
         fir_number=payload.firNumber,
         fir_date=func.now(),
-        station_id=station.station_id if station else current_user.station_id,
-        district_id=district.district_id if district else current_user.district_id,
+        station_id=station.station_id,
+        district_id=district.district_id,
         complainant_name=payload.victimName,
-        complaint_details=payload.description,
-        investigating_officer_id=officer.officer_id if officer else current_user.officer_id,
+        complaint_details=details,
+        investigating_officer_id=officer_id,
         status="Investigating",
         severity="High"
     )
@@ -225,25 +246,25 @@ def get_evidence_by_id(
 
 
 @core_router.get("/entities")
-def get_entities(fir_id: Optional[str] = None, db: Session = Depends(get_db)):
+def get_entities(
+    fir_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_active_user),
+):
+    """The first suspect, vehicle and victim linked to a case the user may view."""
     from database.models import Crime, CrimeSuspect, CrimeVehicle, CrimeVictim
 
-    if not fir_id:
-        suspect = db.query(Suspect).first()
-        vehicle = db.query(Vehicle).first()
-        victim = db.query(Victim).first()
-    else:
+    suspect = vehicle = victim = None
+    if fir_id:
+        core_service.get_fir_by_id(db=db, user=current_user, fir_id=fir_id)  # 404 or 403 when not allowed
         crime = db.query(Crime).filter(Crime.fir_id == fir_id).first()
         if crime:
             cs = db.query(CrimeSuspect).filter(CrimeSuspect.crime_id == crime.crime_id).first()
             cv = db.query(CrimeVehicle).filter(CrimeVehicle.crime_id == crime.crime_id).first()
             c_vic = db.query(CrimeVictim).filter(CrimeVictim.crime_id == crime.crime_id).first()
-
             suspect = cs.suspect if cs else None
             vehicle = cv.vehicle if cv else None
             victim = c_vic.victim if c_vic else None
-        else:
-            suspect, vehicle, victim = None, None, None
 
     return {
         "suspect": orm_to_dict(suspect) if suspect else None,
@@ -264,7 +285,7 @@ def create_diary_entry(
     from database.models import ActivityLog
     
     log = ActivityLog(
-        user_id=current_user.user_id,
+        user_id=current_user.id,
         entity_type="DIARY_ENTRY",
         entity_id=request.fir_id, # Optional link to FIR
         action="CREATE_DIARY",
@@ -288,7 +309,7 @@ def get_diary_entries(
     from database.models import ActivityLog
     
     query = db.query(ActivityLog).filter(
-        ActivityLog.user_id == current_user.user_id,
+        ActivityLog.user_id == current_user.id,
         ActivityLog.entity_type == "DIARY_ENTRY"
     )
     

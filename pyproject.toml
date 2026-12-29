@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sentinel-ai-data"
 version = "0.1.0"
-description = "Data & Intelligence module for Sentinel AI ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â AI Powered Crime Intelligence Operating System"
+description = "Data & Intelligence module for Sentinel AI - AI Powered Crime Intelligence Operating System"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.12"
@@ -14,11 +14,11 @@ authors = [
 ]
 
 dependencies = [
-    # ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Data Engineering ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    # Data Engineering
     "pandas>=2.2.0",
     "numpy>=1.26.0",
     "openpyxl>=3.1.0",
-    # ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Database ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    # Database
     "sqlalchemy>=2.0.0",
     "psycopg2-binary>=2.9.9",
     "alembic>=1.13.0",
@@ -27,9 +27,9 @@ dependencies = [
     "python-multipart>=0.0.9",
     "PyJWT>=2.8.0",
     "pwdlib[argon2]>=0.2.0",
-    # ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Neo4j ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    # Neo4j
     "neo4j>=5.15.0",
-    # ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ GIS ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    # GIS
     "geopandas>=0.14.0",
     "shapely>=2.0.0",
     # Document and image ingestion
@@ -40,13 +40,13 @@ dependencies = [
     "rapidfuzz>=3.0.0",
     "spacy>=3.7.0",
     "google-genai>=1.0.0",
-    # ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Visualization ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    # Visualization
     "plotly>=5.18.0",
-    # ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Configuration ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    # Configuration
     "python-dotenv>=1.0.0",
     "pydantic>=2.5.0",
     "pydantic-settings>=2.1.0",
-    # ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Utilities ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    # Utilities
     "loguru>=0.7.0",
     "tqdm>=4.66.0",
     "uvicorn>=0.51.0",

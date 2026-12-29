@@ -32,6 +32,7 @@ def map_db_user_to_current_user(db_user: User) -> CurrentUser:
         role=auth_role,
         district_id=db_user.district_id,
         station_id=db_user.station_id,
+        officer_id=db_user.officer_id,
         is_active=db_user.is_active
     )
 

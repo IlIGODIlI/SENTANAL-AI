@@ -52,7 +52,7 @@ def test_analytics_dashboard_stats(db_session):
         is_active=True
     )
 
-    response = client.get("/analytics/dashboard/stats")
+    response = client.get("/api/v1/analytics/dashboard/stats")
     assert response.status_code == 200
     data = response.json()
     assert data["total_firs"] == 1
@@ -70,24 +70,24 @@ def test_analytics_dashboard_breakdowns(db_session):
     )
 
     # Crimes by district
-    res_dist = client.get("/analytics/dashboard/crimes-by-district")
+    res_dist = client.get("/api/v1/analytics/dashboard/crimes-by-district")
     assert res_dist.status_code == 200
     assert len(res_dist.json()) == 1
     assert res_dist.json()[0]["district_name"] == "Central"
 
     # Crimes by category
-    res_cat = client.get("/analytics/dashboard/crimes-by-category")
+    res_cat = client.get("/api/v1/analytics/dashboard/crimes-by-category")
     assert res_cat.status_code == 200
     assert len(res_cat.json()) == 1
     assert res_cat.json()[0]["category_name"] == "Theft"
 
     # Monthly stats
-    res_month = client.get("/analytics/dashboard/monthly-stats")
+    res_month = client.get("/api/v1/analytics/dashboard/monthly-stats")
     assert res_month.status_code == 200
     assert len(res_month.json()) == 1
 
     # Officer workload
-    res_work = client.get("/analytics/dashboard/officer-workload")
+    res_work = client.get("/api/v1/analytics/dashboard/officer-workload")
     assert res_work.status_code == 200
     assert len(res_work.json()) == 1
     assert res_work.json()[0]["officer_name"] == "Asha Kumar"
@@ -103,7 +103,7 @@ def test_analytics_gis_endpoints(db_session):
     )
 
     # Heatmap
-    res_heat = client.get("/analytics/gis/heatmap")
+    res_heat = client.get("/api/v1/analytics/gis/heatmap")
     assert res_heat.status_code == 200
     assert len(res_heat.json()) == 1
 
@@ -114,7 +114,7 @@ def test_analytics_gis_endpoints(db_session):
     station.longitude = "77.59"
     db_session.commit()
 
-    res_clust = client.get("/analytics/gis/clustering")
+    res_clust = client.get("/api/v1/analytics/gis/clustering")
     assert res_clust.status_code == 200
     assert len(res_clust.json()) == 1
     assert res_clust.json()[0]["latitude"] == 12.97
@@ -136,7 +136,7 @@ def test_analytics_network_suspects(db_session):
         is_active=True
     )
 
-    response = client.get("/analytics/network/suspects")
+    response = client.get("/api/v1/analytics/network/suspects")
     assert response.status_code == 200
     data = response.json()
     assert len(data["nodes"]) == 2
@@ -153,7 +153,7 @@ def test_analytics_global_search(db_session):
         is_active=True
     )
 
-    response = client.get("/analytics/search?q=theft")
+    response = client.get("/api/v1/analytics/search?q=theft")
     assert response.status_code == 200
     data = response.json()
     assert len(data["firs"]) == 1
